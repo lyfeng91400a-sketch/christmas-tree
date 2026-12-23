@@ -20,12 +20,36 @@ video{bottom:calc(95px + env(safe-area-inset-bottom));width:62px}
 <canvas id="c"></canvas><header>✧　圣诞快乐 <label>＋ 导入照片<input type=file multiple accept="image/*" hidden id="files"></label></header>
 <main><span>✦　 D E C E M B E R　 2 5</span><h1>Merry <br><i>Christmas.</i></h1>
 <button id="cam">开启手势</button> <button id="show">播放演示</button>
-<small id="msg">比耶进入相册 · 快挥翻页 · 握拳退出</small></main>
+<small id="msg">比耶进入相册 · 捏指翻页 · 握拳退出</small></main>
 <footer><div id="dock"><nav aria-label="手势指南" id="bar"></nav></div></footer>
 <video hidden autoplay muted playsinline webkit-playsinline id="v"></video>
 <script>
 const $=s=>document.getElementById(s),c=$('c'),g=c.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d'),R=Math.random,S=Math.sin,C=Math.cos,T=6.283185,arr=(n,f)=>Array.from({length:n},(_,i)=>f(i))
-let w,h,x,y,L,mobile,mode=0,a=0,u=0,spin=0,drag,photos=[],hits=[],timer,hand,last=0,prev=0
+let w,h,x,y,L,mobile,mode=0,a=0,u=0,spin=0,drag,photos=[],captions=[],hits=[],timer,hand,last=0,prev=0
+const STORY=[
+ {src:'./photos/01.jpg',caption:'大学时期的我，正在拍毕业照，一脸认真。'},
+ {src:'./photos/02.jpg',caption:'刚毕业的时候，还是很有活力的吧！'},
+ {src:'./photos/03.jpg',caption:'23岁的我，抱着一束花。'},
+ {src:'./photos/04.jpg',caption:'对雪有执念的南方人，正在做“战地记者”。'},
+ {src:'./photos/05.jpg',caption:'在灵隐寺抄经，有只蜜蜂停在我手上，挺有意思的。'},
+ {src:'./photos/06.jpg',caption:'西湖的落日哈哈哈哈哈哈。'},
+ {src:'./photos/07.jpg',caption:'最喜欢的乐队是棱镜，自己一个人去看了他们首场演唱会。'},
+ {src:'./photos/08.jpg',caption:'24年的六一，在杭州和朋友玩得超开心！'},
+ {src:'./photos/09.jpg',caption:'这张好看吧哈哈哈哈，感觉傻傻的，但是我很喜欢。'},
+ {src:'./photos/10.jpg',caption:'第一次去贵阳出差，独自加班中。记录一下，忙碌的开始。'},
+ {src:'./photos/11.jpg',caption:'在贵阳出差，和同事出门玩偶遇苗族三月三。我一个外地人，就这样被拉着和本地人合影。'},
+ {src:'./photos/12.jpg',caption:'25年贵阳项目告一段落，去湖州玩了一趟。此发型限定，后续不一定留。'},
+ {src:'./photos/13.jpg',caption:'24岁的我（表弟买的蛋糕，他记错我几岁了！）'},
+ {src:'./photos/14.jpg',caption:'去十个勤天的太原场演唱会，同担帮忙拍的，喜欢这张！'},
+ {src:'./photos/15.jpg',caption:'这几年，我就是这样四处出差的。'},
+ {src:'./photos/16.jpg',caption:'25岁的我，同事买的蛋糕，开心！当时还在广州出差。'},
+ {src:'./photos/17.jpg',caption:'正跟领导汇报呢，被同事偷拍了一张。'},
+ {src:'./photos/18.jpg',caption:'这是去黄果树瀑布时，短头发时期的我。'},
+ {src:'./photos/19.jpg',caption:'今年端午去杭州，陪好朋友毕业。'},
+ {src:'./photos/20.jpg',caption:'今年端午顺路去了后陡门，当天非常高兴。这张是抓拍，所以放这张。'},
+ {src:'./photos/21.jpg',caption:'红头发时期的我，今天长这样。'},
+ {src:'./photos/22.jpg',caption:'最后介绍一下：我的小兔子，叫奶黄包。家里可爱担当！'}
+]
 function resize(){
 w=innerWidth;h=innerHeight;mobile=w<=h;let d=Math.min(devicePixelRatio,w<600?1.5:2)
 c.width=w*d;c.height=h*d;c.style.width=w+'px';c.style.height=h+'px';g.setTransform(d,0,0,d,0,0)
@@ -92,6 +116,24 @@ show.onclick=()=>{
  let seq=photos.length?[0,1,2,3,4,5,6,7,8,10]:[0,1,5,6,7,8,10],i=0
  function next(){if(secret)return;let n=seq[i++%seq.length];act(n);preview=n===8}
  next();timer=setInterval(next,4000);show.textContent='停止演示'}
+async function imagePic(im,max=1200){
+ const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight))
+ const pic=document.createElement('canvas')
+ pic.width=Math.max(1,Math.round(im.naturalWidth*r));pic.height=Math.max(1,Math.round(im.naturalHeight*r))
+ pic.getContext('2d').drawImage(im,0,0,pic.width,pic.height)
+ return pic
+}
+async function loadStory(){
+ if(!STORY.length)return
+ say('正在把照片挂上树…')
+ const items=await Promise.all(STORY.map(async item=>{
+  try{const im=new Image();im.src=item.src;await im.decode();return{pic:await imagePic(im),caption:item.caption}}
+  catch(e){return null}
+ }))
+ const ok=items.filter(Boolean)
+ photos=ok.map(x=>x.pic);captions=ok.map(x=>x.caption);album=-1;until=0;solo={}
+ if(photos.length)say(photos.length===STORY.length?'22张照片已备好 · 比耶翻开第一张':'照片加载完成 '+photos.length+' 张 · 点底部看照片')
+}
 files.onchange=async()=>{
  const selected=Array.from(files.files);if(!selected.length)return
  const batch=[]
@@ -101,15 +143,15 @@ files.onchange=async()=>{
  pic.width=Math.max(1,Math.round(im.naturalWidth*r));pic.height=Math.max(1,Math.round(im.naturalHeight*r));pic.getContext('2d').drawImage(im,0,0,pic.width,pic.height);batch.push(pic)}
  catch{}finally{URL.revokeObjectURL(im.src)}
  }
- photos=batch.filter(Boolean);album=-1;until=0;solo={};files.value=''
+ photos=batch.filter(Boolean);captions=photos.map(()=> '');album=-1;until=0;solo={};files.value=''
  say(photos.length?'已导入 '+photos.length+' 张 · 比耶查看 · OK 放大':'未能读取照片，请重新选择')
 }
 c.onpointerdown=e=>{drag=e.clientX;c.setPointerCapture(e.pointerId)}
 c.onpointermove=e=>{if(drag!=null&&until!==Infinity){spin+=(e.movementX||0)*.01}}
 c.onpointercancel=()=>drag=null
 c.onpointerup=e=>{if(drag==null)return
-if(until===Infinity){let dx=e.clientX-drag;drag=null;if(Math.abs(dx)>42)manualPhoto(Math.sign(dx));else manual(photoGoal>1?2:3);return}
-if(Math.abs(drag-e.clientX)<6){let hit=hits.find(p=>Math.hypot(p.X-e.clientX,p.Y-e.clientY)<p.s*.8);if(hit)(album=photos.indexOf(hit.im),manual(2))}drag=null}
+if(until===Infinity){let dx=e.clientX-drag;drag=null;if(Math.abs(dx)>42)manualPhoto();else manual(photoGoal>1?2:3);return}
+if(Math.abs(drag-e.clientX)<6){let hit=hits.find(p=>Math.hypot(p.X-e.clientX,p.Y-e.clientY)<p.s*.8);if(hit)manual(2)}drag=null}
 
 let target=0,turn=0,trail=[]
 let zoom=1,goal=1,word=0,letters=[],mix=0,fx=[],blizzard=0,lit=-1e5,beat=false,secret=0,gift=0,album=-1,until=0,start=0,locked=false
@@ -125,6 +167,16 @@ function textShape(id){
  letters=[]
  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>128){let j=i>>2;letters.push([(j%800-400)/765,((j/800|0)-180)/765])}
 }
+function wrapCaption(ctx,text,width){
+ const tokens=(typeof Intl!=='undefined'&&Intl.Segmenter)?[...new Intl.Segmenter('zh',{granularity:'word'}).segment(text)].map(s=>s.segment):(text.match(/[A-Za-z0-9]+|./gu)||[]),lines=[];let line=''
+ for(const token of tokens){
+  const next=line+token
+  if(line&&ctx.measureText(next).width>width&&!/^[，。！？、；：）”’]/.test(token)){lines.push(line);line=token}
+  else line=next
+ }
+ if(line)lines.push(line)
+ return lines
+}
 function burst(X,Y,N=100,speed=1){
  for(let i=0;i<N;i++){
  let angle=R()*T,v=(.06+R()*.45)*speed*L
@@ -133,7 +185,9 @@ function burst(X,Y,N=100,speed=1){
 function fireworks(){for(let i=0;i<7;i++)setTimeout(()=>burst(w*(.12+.76*R()),h*(.19+.45*R()),145),i*205)}
 function picture(step=1,ms=3200){
  if(!photos.length){say('导入照片后即可查看');return}
- album=album<0?(step<0?photos.length-1:0):(album+step+photos.length)%photos.length;until=performance.now()+ms;start=performance.now()
+ if(album<0)album=0
+ else if(step>0)album=(album+1)%photos.length
+ until=performance.now()+ms;start=performance.now();resetPinch()
 }
 function surprise(){
  until=0;
@@ -170,9 +224,15 @@ function overlay(t){
  g.restore()
  if(t>=start&&t<until&&photos[album]){
  scalePhoto+=(photoGoal-scalePhoto)*.16;let im=photos[album],f=limit((t-start)/240,0,1),s=Math.min(L*.53,w*.51,h*.36)*scalePhoto*(.86+.14*f),k=s/Math.max(im.width,im.height),W=im.width*k,H=im.height*k
- g.save();g.globalAlpha=f*Math.min(1,(until-t)/350);g.translate(x,y-L*.025);g.rotate(-.045)
- g.fillStyle='#fff7ef';g.fillRect(-W/2-8,-H/2-8,W+16,H+16)
- g.drawImage(im,-W/2,-H/2,W,H);g.restore()}
+ const cap=captions[album]||'',fs=w<600?14:16,lineH=Math.round(fs*1.48),capPadTop=9,capPadBottom=12
+ g.font=fs+'px "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif'
+ const capLines=cap?wrapCaption(g,cap,Math.max(80,W-2)):[],capH=cap?capPadTop+capLines.length*lineH+capPadBottom:0
+ g.save();g.globalAlpha=f*Math.min(1,(until-t)/350);g.translate(x,y-L*.025-capH/2);g.rotate(-.035)
+ g.fillStyle='#fff7ef';g.fillRect(-W/2-8,-H/2-8,W+16,H+16+capH)
+ g.drawImage(im,-W/2,-H/2,W,H)
+ if(cap){g.fillStyle='#5b3345';g.textAlign='center';g.textBaseline='top';let ty=H/2+8+capPadTop
+  for(const line of capLines){g.fillText(line,0,ty);ty+=lineH}}
+ g.restore()}
  if(t<blizzard){g.save();g.fillStyle='#f0f6ff';g.font='20px serif'
  for(let [X,Y,z] of flakes.slice(0,55))g.fillText('❄',X*w+18*S(t*.002+z*8),(Y+t*.00014*(1+z))%1*h)
  g.restore()}
@@ -218,11 +278,33 @@ function identify(p,W,H){
  const cup=Math.min(tilt,180-tilt)<=58&&axis[2]<-.16&&curled>=2&&!upright
  return {kind,s,X,Y,x:X(9),y:Y(9),gap,depth,cup,upright}
 }
-let swipeUntil=0,scalePhoto=1,photoGoal=1,preview=false,paired={},solo={},absent=null,block=0,lastCount=0
-const bar=$('bar'),labels=['握拳 · 聚树','张手 0.3s · 散开','比耶 · 看照片','OK · 放大','左右挥手 · 切换','点赞 · 点亮','双手比心 · 爱心','比心开合 · 心跳','并拢微捧 · 礼盒','捧住 3s · 彩蛋','单手拨指下移 · 雪花烟花']
+let scalePhoto=1,photoGoal=1,preview=false,paired={},solo={},absent=null,block=0,lastCount=0
+let pinchState={armed:false,closed:0,open:0}
+function resetPinch(){pinchState={armed:false,closed:0,open:0}}
+function pinchNext(kind,gap,t){
+ const p=pinchState
+ if(kind==='fist'){resetPinch();return false}
+ const isClosed=kind==='pinch'||gap<.32,isOpen=gap>.42
+ if(!p.armed){
+  if(isOpen&&!isClosed)p.armed=true
+  return false
+ }
+ if(isClosed){if(!p.closed)p.closed=t;p.open=0;return false}
+ if(p.closed&&isOpen&&t-p.closed>=120){
+  if(!p.open)p.open=t
+  if(t-p.open>=80){resetPinch();return true}
+ }else p.open=0
+ return false
+}
+function photoPinch(kind,gap,t){
+ if(until!==Infinity)return false
+ if(!pinchNext(kind,gap,t))return false
+ act(4);return true
+}
+const bar=$('bar'),labels=['握拳 · 聚树','张手 0.3s · 散开','比耶 · 看照片','OK · 放大','捏指开合 · 下一张','点赞 · 点亮','双手比心 · 爱心','比心开合 · 心跳','并拢微捧 · 礼盒','捧住 3s · 彩蛋','单手拨指下移 · 雪花烟花']
 function highlight(i){Array.from(bar.children).forEach((el,j)=>{el.classList.toggle('on',i===j);el.setAttribute('aria-pressed',String(i===j))})}
 function choose(i){mode=i;beat=false;until=0;highlight(i===2?6:i)}
-function act(i,dir=1){
+function act(i){
  const now=performance.now()
  highlight(i);say(labels[i])
  if(i!==8&&i!==9)gift=0
@@ -230,34 +312,35 @@ function act(i,dir=1){
  choose(i===1?1:i>=6?2:0);beat=i===7;highlight(i)
  lit=i===5?now:-1e5
  }else if(i<=4){
- if(!photos.length){say('请先点击右上角「导入照片」');return}
+ if(!photos.length){say(STORY.length?'照片正在挂上树，稍等一下':'请先点击右上角「导入照片」');return}
  const showing=until>now
- if(i===4||album<0)picture(i===4?dir:1)
+ if(!showing)resetPinch()
+ if(i===4||album<0)picture(1)
  else if(!showing)start=now
  until=Infinity
  if(i!==4||!showing)photoGoal=i===3?1.55:1
  if(!showing)scalePhoto=.83
- say('第 '+(album+1)+' / '+photos.length+' 张 · '+(photoGoal>1?'已放大':'OK 放大')+' · 快挥切换 · 握拳退出')
+ say('第 '+(album+1)+' / '+photos.length+' 张 · '+(album===photos.length-1?'捏指回到第 1 张':'捏指下一张')+' · 握拳退出')
  }else if(i===8){beat=false;until=0;gift=lastCount===2&&!timer?last:now;say('保持捧起 3 秒，开启礼盒')}
  else if(i===9){gift=0;burst(x,y);surprise()}
  else if(i===10){until=0;blizzard=now+8500;fireworks();say('雪花与烟花')}
 }
-function manualPhoto(dir){cancel();resetHands();block=performance.now()+650;act(4,dir)}
+function manualPhoto(){cancel();resetHands();block=performance.now()+650;act(4)}
 function manual(i){
  cancel();resetHands();block=performance.now()+650
  secret=0;locked=false;gift=0
  if(i===9||i===8){act(8);preview=true;highlight(i)}else act(i)
 }
-const compactLabels=['握拳 · 聚树','张手 · 散开','比耶 · 照片','OK · 放大','挥手 · 切换','点赞 · 点亮','比心 · 爱心','开合 · 心跳','捧起 · 礼盒','三秒 · 彩蛋','拨指 · 下雪']
+const compactLabels=['握拳 · 聚树','张手 · 散开','比耶 · 照片','OK · 放大','捏指 · 下一张','点赞 · 点亮','比心 · 爱心','开合 · 心跳','捧起 · 礼盒','三秒 · 彩蛋','拨指 · 下雪']
 labels.forEach((title,i)=>{
  let el=document.createElement('button'),detail=document.createElement('em')
  const display=innerWidth<=900?compactLabels[i]:title
  el.textContent=display.split(' · ')[0];detail.textContent=display.split(' · ')[1];el.append(detail)
- el.title=({8:'双手靠拢，掌心向上，手指微弯，轻轻抬起',9:'保持捧起 3 秒，开启礼盒',10:'单手指尖朝上，快速前后拨动并向下移动，触发雪花和烟花'})[i]||title
+ el.title=({4:'拇指和食指捏合后再张开，每次只前进一张；最后一张后回到第一张',8:'双手靠拢，掌心向上，手指微弯，轻轻抬起',9:'保持捧起 3 秒，开启礼盒',10:'单手指尖朝上，快速前后拨动并向下移动，触发雪花和烟花'})[i]||title
  el.setAttribute('aria-label',title);el.onclick=()=>manual(i);bar.append(el)
 })
 highlight(0)
-function resetHands(){snowFrames=[];solo={};paired={};lastCount=0;absent=null}
+function resetHands(){resetPinch();snowFrames=[];solo={};paired={};lastCount=0;absent=null}
 function pairTrack(a,b,t,H){
  if(a.x>b.x)[a,b]=[b,a]
  let q=paired,s=(a.s+b.s)/2,D=b.x-a.x,Y=(a.y+b.y)/2
@@ -359,20 +442,15 @@ function track(all){
  const [a,b]=all.map(p=>identify(p,W,H))
  if(b){snowFrames=[];solo={};pairTrack(a,b,t,H);return}
  if(singleSnow(a,t,H))return
- const {kind,x:X,y:Y,s}=a
+ const {kind,x:X,y:Y,s,gap}=a
+ if(photoPinch(kind,gap,t))return
  if(solo.kind!==kind)solo={kind,at:t,x:X,y:Y,history:[]}
  let q=solo
  if(kind==='palm'){
  if(until!==Infinity){
  if(Math.hypot(X-q.x,Y-q.y)>.17*s){q.x=X;q.y=Y;q.at=t}
  if(!q.fired&&t>=snowUntil&&t-q.at>=300){q.fired=true;act(1)}
- return}
- if(t<swipeUntil){q.history=[];return}
- q.history=q.history.filter(r=>t-r.t<420);q.history.push({X,Y,t})
- let dx=X-q.history[0].X,dy=Y-q.history[0].Y
- let strides=q.history.filter((r,j,list)=>j>0&&(r.X-list[j-1].X)*Math.sign(dx)>.055*s).length
- if(strides>=2&&Math.abs(dx)>Math.max(.14*W,s)&&Math.abs(dx)>1.5*Math.abs(dy)){
- act(4,Math.sign(dx));swipeUntil=t+550;q.history=[];return}
+ }
  return}
  let cmd={fist:0,peace:2,pinch:3,like:5}[kind]
  if(cmd===3&&until!==Infinity)return
@@ -401,4 +479,5 @@ try{
  cancel();say('手势已开启 · 握拳聚树，张手散开')
 }catch(e){if(run===cameraRun){const opened=!!v.srcObject;stop();say(opened?'手势加载失败，可重试或点底部特效':'请允许相机权限，或点右上角用 Safari 打开')}}
 finally{if(run===cameraRun)cam.disabled=false}}
+loadStory()
 </script></html>
