@@ -198,7 +198,7 @@ function surprise(){
 }
 function overlay(t){
  let age=t-secret,G=t-gift
- if(secret&&age>2000&&!locked){locked=true;fireworks();if(photos.length){photoGoal=1;picture(0,4400);start+=850}}
+ if(secret&&age>2000&&!locked){locked=true;fireworks()}
  if(secret&&age>6700){secret=0;locked=false;choose(2)}
  if(gift&&preview&&G>=3000){preview=false;act(9)}
  else if(gift&&!preview&&G>4600){gift=0}
