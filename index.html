@@ -125,29 +125,31 @@ async function imagePic(im,max=1200){
  pic.getContext('2d').drawImage(im,0,0,pic.width,pic.height)
  return pic
 }
+function loadImg(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('image load failed'));im.src=src})}
 async function loadStory(){
  if(!STORY.length)return
  say('正在把照片挂上树…')
  const [items,giftPhotoLoaded]=await Promise.all([
   Promise.all(STORY.map(async item=>{
-   try{const im=new Image();im.src=item.src;await im.decode();return{pic:await imagePic(im),caption:item.caption}}
+   try{const im=await loadImg(item.src);return{pic:await imagePic(im),caption:item.caption}}
    catch(e){return null}
   })),
-  (async()=>{try{const im=new Image();im.src='./photos/gift-box.png';await im.decode();return im}catch{return null}})()
+  (async()=>{try{return await loadImg('./photos/gift-box.png')}catch{return null}})()
  ])
  const ok=items.filter(Boolean)
  photos=ok.map(x=>x.pic);captions=ok.map(x=>x.caption);album=-1;until=0;solo={}
  giftPhoto=giftPhotoLoaded
  if(photos.length)say(photos.length===STORY.length?STORY.length+'张照片已备好 · 比耶翻开第一张':'照片加载完成 '+photos.length+' 张 · 点底部看照片')
+ else say('照片加载失败 · 请刷新页面重试')
 }
 files.onchange=async()=>{
  const selected=Array.from(files.files);if(!selected.length)return
  const batch=[]
  for(const f of selected){
- const im=new Image();im.src=URL.createObjectURL(f)
- try{await im.decode();let pic=document.createElement('canvas'),r=Math.min(1,Math.min(1200,Math.sqrt(14000000/selected.length))/Math.max(im.naturalWidth,im.naturalHeight))
+ const url=URL.createObjectURL(f)
+ try{const im=await loadImg(url);let pic=document.createElement('canvas'),r=Math.min(1,Math.min(1200,Math.sqrt(14000000/selected.length))/Math.max(im.naturalWidth,im.naturalHeight))
  pic.width=Math.max(1,Math.round(im.naturalWidth*r));pic.height=Math.max(1,Math.round(im.naturalHeight*r));pic.getContext('2d').drawImage(im,0,0,pic.width,pic.height);batch.push(pic)}
- catch{}finally{URL.revokeObjectURL(im.src)}
+ catch{}finally{URL.revokeObjectURL(url)}
  }
  photos=batch.filter(Boolean);captions=photos.map(()=> '');album=-1;until=0;solo={};files.value=''
  say(photos.length?'已导入 '+photos.length+' 张 · 比耶查看 · OK 放大':'未能读取照片，请重新选择')
