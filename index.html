@@ -128,12 +128,16 @@ async function imagePic(im,max=1200){
 async function loadStory(){
  if(!STORY.length)return
  say('正在把照片挂上树…')
- const items=await Promise.all(STORY.map(async item=>{
-  try{const im=new Image();im.src=item.src;await im.decode();return{pic:await imagePic(im),caption:item.caption}}
-  catch(e){return null}
- }))
+ const [items,giftPhotoLoaded]=await Promise.all([
+  Promise.all(STORY.map(async item=>{
+   try{const im=new Image();im.src=item.src;await im.decode();return{pic:await imagePic(im),caption:item.caption}}
+   catch(e){return null}
+  })),
+  (async()=>{try{const im=new Image();im.src='./photos/gift-box.png';await im.decode();return im}catch{return null}})()
+ ])
  const ok=items.filter(Boolean)
  photos=ok.map(x=>x.pic);captions=ok.map(x=>x.caption);album=-1;until=0;solo={}
+ giftPhoto=giftPhotoLoaded
  if(photos.length)say(photos.length===STORY.length?STORY.length+'张照片已备好 · 比耶翻开第一张':'照片加载完成 '+photos.length+' 张 · 点底部看照片')
 }
 files.onchange=async()=>{
@@ -156,7 +160,7 @@ if(until===Infinity){let dx=e.clientX-drag;drag=null;if(Math.abs(dx)>42)manualPh
 if(Math.abs(drag-e.clientX)<6){let hit=hits.find(p=>Math.hypot(p.X-e.clientX,p.Y-e.clientY)<p.s*.8);if(hit)manual(2)}drag=null}
 
 let target=0,turn=0,trail=[]
-let zoom=1,goal=1,word=0,letters=[],mix=0,fx=[],blizzard=0,lit=-1e5,beat=false,secret=0,gift=0,album=-1,until=0,start=0,locked=false
+let zoom=1,goal=1,word=0,letters=[],mix=0,fx=[],blizzard=0,lit=-1e5,beat=false,secret=0,gift=0,album=-1,until=0,start=0,locked=false,giftPhoto=null
 const limit=(z,min,max)=>Math.max(min,Math.min(max,z))
 function say(t){msg.textContent=t}
 function textShape(id){
@@ -224,6 +228,10 @@ function overlay(t){
  g.fillText('Merry Christmas',x,Y)
  }}
  g.restore()
+ if(secret&&age>2000&&giftPhoto){
+  const f=limit((age-2000)/500,0,1),s=Math.min(L*.63,h*.55)*(.92+.08*f),k=s/Math.max(giftPhoto.width,giftPhoto.height),W=giftPhoto.width*k,H=giftPhoto.height*k
+  g.save();g.globalAlpha=f;g.translate(x,y-L*.015);g.rotate(.03);g.shadowColor='rgba(255,120,170,.62)';g.shadowBlur=28;g.drawImage(giftPhoto,-W/2,-H/2,W,H);g.restore()
+ }
  if(t>=start&&t<until&&photos[album]){
  scalePhoto+=(photoGoal-scalePhoto)*.16;let im=photos[album],f=limit((t-start)/240,0,1),s=Math.min(L*.53,w*.51,h*.36)*scalePhoto*(.86+.14*f),k=s/Math.max(im.width,im.height),W=im.width*k,H=im.height*k
  const cap=captions[album]||'',fs=w<600?14:16,lineH=Math.round(fs*1.48),capPadTop=9,capPadBottom=12
