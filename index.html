@@ -42,13 +42,15 @@ const STORY=[
  {src:'./photos/12.jpg',caption:'25年贵阳项目告一段落，去湖州玩了一趟。此发型限定，后续不一定留。'},
  {src:'./photos/14.jpg',caption:'去十个勤天的太原场演唱会，同担帮忙拍的，喜欢这张！'},
  {src:'./photos/15.jpg',caption:'这几年，我就是这样四处出差的。'},
+ {src:'./photos/23.jpg',caption:'这是又一次结束出差，大包小包回北京。'},
  {src:'./photos/16.jpg',caption:'25岁的我，同事买的蛋糕，开心！当时还在广州出差。'},
  {src:'./photos/17.jpg',caption:'正跟领导汇报呢，被同事偷拍了一张。'},
  {src:'./photos/18.jpg',caption:'这是去黄果树瀑布时，短头发时期的我。'},
  {src:'./photos/19.jpg',caption:'今年端午去杭州，陪好朋友毕业。'},
  {src:'./photos/20.jpg',caption:'今年端午顺路去了后陡门，当天非常高兴。这张是抓拍，所以放这张。'},
  {src:'./photos/21.jpg',caption:'红头发时期的我，今天长这样。'},
- {src:'./photos/22.jpg',caption:'最后介绍一下：我的小兔子，叫奶黄包。家里可爱担当！'}
+ {src:'./photos/22.jpg',caption:'最后介绍一下：我的小兔子，叫奶黄包。家里可爱担当！'},
+ {src:'./photos/24.jpg',caption:'以上是一部分我，很高兴认识你，也希望你能因为认识我而感到开心。'}
 ]
 function resize(){
 w=innerWidth;h=innerHeight;mobile=w<=h;let d=Math.min(devicePixelRatio,w<600?1.5:2)
@@ -132,7 +134,7 @@ async function loadStory(){
  }))
  const ok=items.filter(Boolean)
  photos=ok.map(x=>x.pic);captions=ok.map(x=>x.caption);album=-1;until=0;solo={}
- if(photos.length)say(photos.length===STORY.length?'22张照片已备好 · 比耶翻开第一张':'照片加载完成 '+photos.length+' 张 · 点底部看照片')
+ if(photos.length)say(photos.length===STORY.length?STORY.length+'张照片已备好 · 比耶翻开第一张':'照片加载完成 '+photos.length+' 张 · 点底部看照片')
 }
 files.onchange=async()=>{
  const selected=Array.from(files.files);if(!selected.length)return
@@ -313,11 +315,12 @@ function act(i){
  lit=i===5?now:-1e5
  }else if(i<=4){
  if(!photos.length){say(STORY.length?'照片正在挂上树，稍等一下':'请先点击右上角「导入照片」');return}
- const showing=until>now
+ const showing=until>now,before=album
  if(!showing)resetPinch()
  if(i===4||album<0)picture(1)
  else if(!showing)start=now
  until=Infinity
+ if(album===photos.length-1&&(!showing||album!==before))fireworks()
  if(i!==4||!showing)photoGoal=i===3?1.55:1
  if(!showing)scalePhoto=.83
  say('第 '+(album+1)+' / '+photos.length+' 张 · '+(album===photos.length-1?'捏指回到第 1 张':'捏指下一张')+' · 握拳退出')
