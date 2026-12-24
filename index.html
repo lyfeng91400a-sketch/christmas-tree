@@ -24,7 +24,7 @@ video{bottom:calc(95px + env(safe-area-inset-bottom));width:62px}
 <footer><div id="dock"><nav aria-label="手势指南" id="bar"></nav></div></footer>
 <video hidden autoplay muted playsinline webkit-playsinline id="v"></video>
 <script>
-const $=s=>document.getElementById(s),c=$('c'),g=c.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d'),R=Math.random,S=Math.sin,C=Math.cos,T=6.283185,arr=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+const $=s=>document.getElementById(s),c=$('c'),g=c.getContext('2d'),bg=document.createElement('canvas'),b=bg.getContext('2d'),R=Math.random,S=Math.sin,C=Math.cos,T=6.283185,SECRET_TEXT_AT=1300,arr=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 let w,h,x,y,L,mobile,mode=0,a=0,u=0,spin=0,drag,photos=[],captions=[],hits=[],timer,hand,last=0,prev=0
 const STORY=[
  {src:'./photos/01.jpg',caption:'大学时期的我，正在拍毕业照，一脸认真。'},
@@ -77,7 +77,7 @@ function glyph(X,Y,s,str){g.save();g.translate(X,Y);g.textAlign='center';g.textB
 function draw(now){
 requestAnimationFrame(draw);let dt=Math.min(50,now-prev);prev=now
 a+=((mode===1?1:0)-a)*dt*.005;u+=((mode===2?1:0)-u)*dt*.005;spin+=dt*.00017
-zoom+=(goal-zoom)*dt*.006;mix+=((mode===3||secret?1:0)-mix)*dt*.005
+zoom+=(goal-zoom)*dt*.006;mix+=((mode===3||(secret&&secretText)?1:0)-mix)*dt*.005
 g.drawImage(bg,0,0);if(secret){g.fillStyle='#000a';g.fillRect(0,0,w,h)}g.fillStyle='white'
 for(let [X,Y,z] of snow){g.globalAlpha=.25+.6*z;g.fillRect(X*w+8*S(now*.001+Y*30),((Y+now*.00004*z)%1)*h,z*2+1,z*2+1)}
 turn+=(target-turn)*(1-Math.exp(-dt/70))
@@ -114,7 +114,7 @@ requestAnimationFrame(draw)
 function cancel(){clearInterval(timer);timer=null;preview=false;show.textContent='播放演示'}
 show.onclick=()=>{
  if(timer){cancel();gift=0;resetHands();return}
- resetHands();gift=secret=0;locked=preview=false
+ resetHands();gift=secret=0;secretText=false;locked=preview=false
  let seq=photos.length?[0,1,2,3,4,5,6,7,8,10]:[0,1,5,6,7,8,10],i=0
  function next(){if(secret)return;let n=seq[i++%seq.length];act(n);preview=n===8}
  next();timer=setInterval(next,4000);show.textContent='停止演示'}
@@ -160,7 +160,7 @@ if(until===Infinity){let dx=e.clientX-drag;drag=null;if(Math.abs(dx)>42)manualPh
 if(Math.abs(drag-e.clientX)<6){let hit=hits.find(p=>Math.hypot(p.X-e.clientX,p.Y-e.clientY)<p.s*.8);if(hit)manual(2)}drag=null}
 
 let target=0,turn=0,trail=[]
-let zoom=1,goal=1,word=0,letters=[],mix=0,fx=[],blizzard=0,lit=-1e5,beat=false,secret=0,gift=0,album=-1,until=0,start=0,locked=false,giftPhoto=null
+let zoom=1,goal=1,word=0,letters=[],mix=0,fx=[],blizzard=0,lit=-1e5,beat=false,secret=0,secretText=false,gift=0,album=-1,until=0,start=0,locked=false,giftPhoto=null
 const limit=(z,min,max)=>Math.max(min,Math.min(max,z))
 function say(t){msg.textContent=t}
 function textShape(id){
@@ -198,12 +198,14 @@ function picture(step=1,ms=3200){
 function surprise(){
  until=0;
  if(secret)return
- secret=performance.now();beat=false;target=Math.round(turn/T)*T;goal=1;textShape(2);say('Merry Christmas')
+ secret=performance.now();beat=false;target=Math.round(turn/T)*T;goal=1;textShape(2);secretText=false;mix=0;say('礼物盒打开了')
 }
 function overlay(t){
  let age=t-secret,G=t-gift
- if(secret&&age>2000&&!locked){locked=true;fireworks()}
- if(secret&&age>6700){secret=0;locked=false;choose(2)}
+ if(secret&&!secretText&&age>SECRET_TEXT_AT){
+  secretText=true;say('Merry Christmas');if(!locked){locked=true;fireworks()}
+ }
+ if(secret&&age>6700){secret=0;secretText=false;locked=false;choose(2)}
  if(gift&&preview&&G>=3000){preview=false;act(9)}
  else if(gift&&!preview&&G>4600){gift=0}
  g.save();g.textAlign='center';g.textBaseline='middle'
@@ -223,14 +225,21 @@ function overlay(t){
  g.fillStyle='#ffe6ee';g.font='15px system-ui';g.fillText('保持捧起  '+Math.max(0,3-G/1000).toFixed(1)+' s',x,y+.23*L)
  g.strokeStyle='#ffdce9';g.lineWidth=3;g.beginPath();g.arc(x,y,L*.185,-T/4,-T/4+T*Math.min(1,G/3000));g.stroke()
  }
- if(secret&&age>2000){
- g.fillStyle='#fff4df';g.font='italic '+L*.063+'px Georgia';g.shadowColor='#ff52a0';g.shadowBlur=12
- g.fillText('Merry Christmas',x,Y)
+ if(secret&&secretText){
+  const f=limit((age-SECRET_TEXT_AT)/450,0,1)
+  g.globalAlpha=f;g.fillStyle='#fff4df';g.font='italic '+L*.063+'px Georgia';g.shadowColor='#ff52a0';g.shadowBlur=12
+  g.fillText('Merry Christmas',x,Y)
  }}
  g.restore()
- if(secret&&age>2000&&giftPhoto){
-  const f=limit((age-2000)/500,0,1),s=Math.min(L*.63,h*.55)*(.92+.08*f),k=s/Math.max(giftPhoto.width,giftPhoto.height),W=giftPhoto.width*k,H=giftPhoto.height*k
-  g.save();g.globalAlpha=f;g.translate(x,y-L*.015);g.rotate(.03);g.shadowColor='rgba(255,120,170,.62)';g.shadowBlur=28;g.drawImage(giftPhoto,-W/2,-H/2,W,H);g.restore()
+ if(secret&&giftPhoto){
+  const font='italic '+L*.063+'px Georgia'
+  g.save();g.font=font;const textW=g.measureText('Merry Christmas').width;g.restore()
+  const enter=limit(age/420,0,1),shrink=limit((age-SECRET_TEXT_AT)/650,0,1),e=shrink*shrink*(3-2*shrink)
+  const big=Math.min(L*.63,h*.55)*(.92+.08*enter),small=L*.21,max=Math.max(giftPhoto.width,giftPhoto.height)
+  const smallK=small/max,W1=giftPhoto.width*smallK
+  const gx0=x,gy0=y-L*.015,gx1=x+textW/2+L*.035+W1/2,gy1=y+L*.35
+  const s=big+(small-big)*e,k=s/max,W=giftPhoto.width*k,H=giftPhoto.height*k,gx=gx0+(gx1-gx0)*e,gy=gy0+(gy1-gy0)*e
+  g.save();g.globalAlpha=enter;g.translate(gx,gy);g.rotate(.03*(1-e*.7));g.shadowColor='rgba(255,120,170,.62)';g.shadowBlur=28*(1-e*.5);g.drawImage(giftPhoto,-W/2,-H/2,W,H);g.restore()
  }
  if(t>=start&&t<until&&photos[album]){
  scalePhoto+=(photoGoal-scalePhoto)*.16;let im=photos[album],f=limit((t-start)/240,0,1),s=Math.min(L*.53,w*.51,h*.36)*scalePhoto*(.86+.14*f),k=s/Math.max(im.width,im.height),W=im.width*k,H=im.height*k
@@ -339,7 +348,7 @@ function act(i){
 function manualPhoto(){cancel();resetHands();block=performance.now()+650;act(4)}
 function manual(i){
  cancel();resetHands();block=performance.now()+650
- secret=0;locked=false;gift=0
+ secret=0;secretText=false;locked=false;gift=0
  if(i===9||i===8){act(8);preview=true;highlight(i)}else act(i)
 }
 const compactLabels=['握拳 · 聚树','张手 · 散开','比耶 · 照片','OK · 放大','捏指 · 下一张','点赞 · 点亮','比心 · 爱心','开合 · 心跳','捧起 · 礼盒','三秒 · 彩蛋','拨指 · 下雪']
